@@ -64,18 +64,21 @@ void SettingsStringRender::setOptionsList(std::vector<std::string> options)
 
 void SettingsStringRender::init()
 {
-    currentGameMenu = new GameMenu(text, micro, parentGameMenu);
-    settingsStringRenders = std::vector<SettingsStringRender*>(optionsList.size());
+    currentGameMenu = std::make_unique<GameMenu>(text, micro, parentGameMenu);
+    settingsStringRenders.clear();
+    settingsStringRenders.reserve(optionsList.size());
 
-    for (int i = 0; i < static_cast<int>(settingsStringRenders.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(optionsList.size()); ++i) {
         if (i > maxAvailableOption) {
-            settingsStringRenders[i] = new SettingsStringRender(optionsList[i], 0, this, std::vector<std::string>(), false, micro, parentGameMenu, true);
-            settingsStringRenders[i]->setFlags(true, true);
+            auto child = std::make_unique<SettingsStringRender>(optionsList[i], 0, this, std::vector<std::string>(), false, micro, parentGameMenu, true);
+            child->setFlags(true, true);
+            currentGameMenu->addMenuElement(child.get());
+            settingsStringRenders.push_back(std::move(child));
         } else {
-            settingsStringRenders[i] = new SettingsStringRender(optionsList[i], 0, this, std::vector<std::string>(), false, micro, parentGameMenu, true);
+            auto child = std::make_unique<SettingsStringRender>(optionsList[i], 0, this, std::vector<std::string>(), false, micro, parentGameMenu, true);
+            currentGameMenu->addMenuElement(child.get());
+            settingsStringRenders.push_back(std::move(child));
         }
-
-        currentGameMenu->addMenuElement(settingsStringRenders[i]);
     }
 }
 
@@ -256,7 +259,7 @@ int SettingsStringRender::getCurrentOptionPos()
 
 GameMenu* SettingsStringRender::getCurrentMenu()
 {
-    return currentGameMenu;
+    return currentGameMenu.get();
 }
 
 GameMenu* SettingsStringRender::getParentGameMenu()
@@ -277,7 +280,7 @@ void SettingsStringRender::saveStateAndCloseRecordStore()
 void SettingsStringRender::handleMenuSelection(IGameMenuElement* element)
 {
     for (int i = 0; i < static_cast<int>(settingsStringRenders.size()); ++i) {
-        if (element == settingsStringRenders[i]) {
+        if (element == settingsStringRenders[i].get()) {
             currentOptionPos = i;
             selectCurrentOptionName();
             break;
@@ -290,7 +293,12 @@ void SettingsStringRender::handleMenuSelection(IGameMenuElement* element)
 
 std::vector<SettingsStringRender*> SettingsStringRender::getSettingsStringRenders()
 {
-    return settingsStringRenders;
+    std::vector<SettingsStringRender*> result;
+    result.reserve(settingsStringRenders.size());
+    for (const auto& render : settingsStringRenders) {
+        result.push_back(render.get());
+    }
+    return result;
 }
 
 bool SettingsStringRender::checkAndClearSelectionFlag()

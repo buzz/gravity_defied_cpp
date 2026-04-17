@@ -21,14 +21,12 @@ LevelLoader::LevelLoader(const std::filesystem::path& mrgFilePath)
     }
 
     if (!mrgFilePath.string().empty()) {
-        FileStream* fileStream = new FileStream(mrgFilePath, std::ios::in | std::ios::binary);
-        if (!fileStream->isOpen()) {
+        levelFileStream = std::make_unique<FileStream>(mrgFilePath, std::ios::in | std::ios::binary);
+        if (!levelFileStream->isOpen()) {
             throw std::system_error(errno, std::system_category(), "Failed to open " + mrgFilePath.string());
         }
-        levelFileStream = fileStream;
     } else {
-        EmbedFileStream* embedFileStream = new EmbedFileStream("levels.mrg");
-        levelFileStream = static_cast<FileStream*>(embedFileStream);
+        levelFileStream = std::make_unique<EmbedFileStream>("levels.mrg");
     }
 
     loadLevels();
@@ -37,7 +35,7 @@ LevelLoader::LevelLoader(const std::filesystem::path& mrgFilePath)
 
 LevelLoader::~LevelLoader()
 {
-    delete levelFileStream;
+    // unique_ptr members (levelFileStream and gameLevel) are automatically cleaned up
 }
 
 void LevelLoader::loadLevels()
@@ -101,11 +99,11 @@ void LevelLoader::seekAndLoadTrackData(int league, int track)
 {
     // Seek to track byte offset in MRG file (1-based indices)
     levelFileStream->setPos(trackOffsetInFile[league - 1][track - 1]);
-    if (gameLevel == nullptr) {
-        gameLevel = new GameLevel();
+    if (!gameLevel) {
+        gameLevel = std::make_unique<GameLevel>();
     }
-    gameLevel->load(levelFileStream);
-    precomputeTrackGeometry(gameLevel);
+    gameLevel->load(levelFileStream.get());
+    precomputeTrackGeometry(gameLevel.get());
 }
 
 void LevelLoader::cacheStartPosition()
@@ -144,7 +142,7 @@ int LevelLoader::getTrackProgressRatio(int xF16)
 void LevelLoader::precomputeTrackGeometry(GameLevel* level)
 {
     trackMinX = INT_MIN;
-    this->gameLevel = level;
+    // Note: level is the same as gameLevel.get(), passed for convenience
     int pointsCount = level->pointsCount;
 
     // Resize trackSegmentNormals array if needed (min capacity: 100)

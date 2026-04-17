@@ -12,11 +12,12 @@ class Graphics;
 
 class GameMenu {
 private:
-    GameMenu* gameMenu;
+    GameMenu* gameMenu; // Non-owning reference (parent menu, owned by MenuManager)
     std::string menuTitle;
     int selectedItemIndex;
+    // Non-owning references to menu elements. Elements are owned by MenuManager.
     std::vector<IGameMenuElement*> vector;
-    Micro* micro;
+    Micro* micro; // Non-owning reference (owned by root)
     std::shared_ptr<Font> font;
     std::shared_ptr<Font> font2;
     std::shared_ptr<Font> font3;
@@ -49,6 +50,7 @@ public:
     void setMenuTitle(std::string title);
     void resetToFirstItem();
     void resetToLastItem();
+    // Adds element (non-owning reference). Element must be owned elsewhere (e.g., MenuManager).
     void addMenuElement(IGameMenuElement* element);
     void processGameActionDown();
     void processGameActionUp();

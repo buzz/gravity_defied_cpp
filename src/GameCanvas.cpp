@@ -29,7 +29,7 @@ GameCanvas::GameCanvas(Micro* micro)
     dx = 0;
     dy = height2;
 
-    commandMenu = new Command("Menu", 1, 1);
+    commandMenu = std::make_unique<Command>("Menu", 1, 1);
     defaultFontWidth00 = defaultFont->stringWidth("00") + 3;
 }
 
@@ -589,7 +589,7 @@ void GameCanvas::setMenuManager(MenuManager* menuManager)
 void GameCanvas::handleMenuCommand(Command* command, Displayable* displayable)
 {
     (void)displayable;
-    if (command == commandMenu) {
+    if (command == commandMenu.get()) {
         menuManager->isMenuRenderingBlocked = true; // Signal menu manager to show menu
         micro->gameToMenu(); // Transition from game to menu state
     }
@@ -620,10 +620,15 @@ void GameCanvas::commandAction(Command* command, Displayable* displayable)
 
 void GameCanvas::removeMenuCommand()
 {
-    removeCommand(commandMenu);
+    removeCommand(commandMenu.get());
 }
 
 void GameCanvas::addMenuCommand()
 {
-    addCommand(commandMenu);
+    addCommand(commandMenu.get());
+}
+
+void GameCanvas::requestExit()
+{
+    Micro::isGameLoopRunning = false;
 }

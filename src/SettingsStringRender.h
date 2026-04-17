@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <string>
+#include <memory>
 
 #include "IMenuManager.h"
 #include "IGameMenuElement.h"
@@ -16,16 +17,16 @@ private:
     int currentOptionPos;
     int maxAvailableOption;
     std::string text;
-    IMenuManager* menuManager;
-    GameMenu* currentGameMenu = nullptr;
-    GameMenu* parentGameMenu = nullptr;
+    IMenuManager* menuManager; // Non-owning reference (parent manager)
+    std::unique_ptr<GameMenu> currentGameMenu; // Owned by SettingsStringRender
+    GameMenu* parentGameMenu = nullptr; // Non-owning reference (owned by MenuManager)
     // Is On/Off toggle mode (vs multi-option)
     bool isToggleMode;
     // Selection confirmed flag
     bool isSelectionConfirmed = false;
     std::string selectedOptionName;
-    Micro* micro = nullptr;
-    std::vector<SettingsStringRender*> settingsStringRenders;
+    Micro* micro = nullptr; // Non-owning reference (owned by root)
+    std::vector<std::unique_ptr<SettingsStringRender>> settingsStringRenders; // Owned by this SettingsStringRender
     bool hasSprite;
     bool isDrawSprite8;
     bool useColon;
@@ -53,7 +54,7 @@ public:
     void switchToMenu(GameMenu* menu, bool skipSelectionReset);
     void saveStateAndCloseRecordStore();
     void handleMenuSelection(IGameMenuElement* element);
-    std::vector<SettingsStringRender*> getSettingsStringRenders();
+    std::vector<SettingsStringRender*> getSettingsStringRenders(); // Returns non-owning raw pointers for iteration
     // Returns true if selection was confirmed, then clears flag
     bool checkAndClearSelectionFlag();
 };

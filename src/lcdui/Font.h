@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <memory>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 
@@ -35,7 +36,23 @@ public:
     int substringWidth(const std::string& string, int offset, int len);
 
 private:
-    static inline SDL_RWops* ttfRwOps = nullptr;
+    // RAII wrapper for static SDL_RWops resource
+    struct FontResource {
+        SDL_RWops* rwOps = nullptr;
+
+        FontResource();
+        ~FontResource();
+
+        // Non-copyable
+        FontResource(const FontResource&) = delete;
+        FontResource& operator=(const FontResource&) = delete;
+
+        SDL_RWops* get() const { return rwOps; }
+    };
+
+    static std::shared_ptr<FontResource>& getFontResource();
+
+    std::shared_ptr<FontResource> fontResource; // Shared ownership of static resource
     TTF_Font* ttfFont;
     int height;
 

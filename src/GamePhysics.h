@@ -3,9 +3,9 @@
 #include <vector>
 #include <memory>
 #include "PhysicsElemOrMenuItem.h"
+#include "MotoComponent.h"
 
 class LevelLoader;
-class MotoComponent;
 class GameCanvas;
 
 /**
@@ -50,7 +50,7 @@ private:
 
     // Engine momentum / throttle value (drives wheel torque)
     int engineMomentumF16 = 0;
-    LevelLoader* levelLoader;
+    LevelLoader* levelLoader; // Non-owning reference (owned by Micro)
     // Collision normal X - from LevelLoader
     int collisionNormalXF16 = 0;
     // Collision normal Y - from LevelLoader

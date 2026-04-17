@@ -422,6 +422,11 @@ void GameMenu::navigateToItem(int targetIndex)
 {
     resetToFirstItem();
 
+    // Bounds check: don't navigate beyond the last element
+    if (targetIndex >= static_cast<int>(vector.size())) {
+        targetIndex = vector.size() - 1;
+    }
+
     while (selectedItemIndex < targetIndex) {
         ++selectedItemIndex;
         if (selectedItemIndex > scrollOffsetLast) {

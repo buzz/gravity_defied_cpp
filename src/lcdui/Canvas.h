@@ -43,6 +43,7 @@ public:
     void publicKeyPressed(int keyCode);
     void publicKeyReleased(int keyCode);
     void pressedEsc();
+    virtual void requestExit() = 0;
     virtual void paint(Graphics* g) = 0;
     virtual void keyPressed(int keyCode) = 0;
     virtual void keyReleased(int keyCode) = 0;

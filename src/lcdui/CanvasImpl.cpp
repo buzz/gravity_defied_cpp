@@ -7,6 +7,7 @@
 #include <iostream>
 
 #include "Canvas.h"
+#include "../utils/SDLWrappers.h"
 
 CanvasImpl::CanvasImpl(Canvas* canvas)
 {
@@ -24,40 +25,30 @@ CanvasImpl::CanvasImpl(Canvas* canvas)
         throw std::runtime_error(TTF_GetError());
     }
 
-    window = SDL_CreateWindow(
+    window = SDLWindow(
         0,
         SDL_WINDOWPOS_UNDEFINED,
         SDL_WINDOWPOS_UNDEFINED,
         width, height,
         SDL_WINDOW_SHOWN);
 
-    if (!window) {
-        throw std::runtime_error(SDL_GetError());
-    }
+    renderer = SDLRenderer(
+        window.get(), -1, SDL_RENDERER_ACCELERATED);
 
-    renderer = SDL_CreateRenderer(
-        window, -1, SDL_RENDERER_ACCELERATED);
-
-    if (!renderer) {
-        throw std::runtime_error(SDL_GetError());
-    }
-
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderClear(renderer);
+    SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 255);
+    SDL_RenderClear(renderer.get());
 }
 
 CanvasImpl::~CanvasImpl()
 {
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    // RAII handles cleanup: SDLRenderer and SDLWindow destructors will be called automatically
     SDL_Quit();
     IMG_Quit();
-    TTF_Quit();
 }
 
 void CanvasImpl::repaint()
 {
-    SDL_RenderPresent(renderer);
+    SDL_RenderPresent(renderer.get());
 }
 
 int CanvasImpl::getWidth()
@@ -72,7 +63,7 @@ int CanvasImpl::getHeight()
 
 SDL_Renderer* CanvasImpl::getRenderer()
 {
-    return renderer;
+    return renderer.get();
 }
 
 void CanvasImpl::processEvents()
@@ -82,7 +73,9 @@ void CanvasImpl::processEvents()
     while (SDL_PollEvent(&e) != 0) {
         switch (e.type) {
         case SDL_QUIT:
-            exit(0); // IMPROVE This is a super dumb way to finish the game, but it works
+            // Signal the game to exit naturally instead of calling exit()
+            // This ensures proper C++ destructor order (Micro -> Canvas -> CanvasImpl)
+            canvas->requestExit();
             break;
         case SDL_KEYDOWN: {
             int keyCode = convertKeyCharToKeyCode(e.key.keysym.sym);
@@ -131,5 +124,5 @@ int CanvasImpl::convertKeyCharToKeyCode(SDL_Keycode keyCode)
 
 void CanvasImpl::setWindowTitle(const std::string& title)
 {
-    SDL_SetWindowTitle(window, title.c_str());
+    SDL_SetWindowTitle(window.get(), title.c_str());
 }

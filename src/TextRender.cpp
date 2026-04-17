@@ -66,13 +66,13 @@ void TextRender::render(Graphics* graphics, int y, int x)
     graphics->setFont(preservedFont);
 }
 
-std::vector<TextRender*> TextRender::makeMultilineTextRenders(std::string text, Micro* micro)
+std::vector<std::unique_ptr<TextRender>> TextRender::makeMultilineTextRenders(std::string text, Micro* micro)
 {
     std::size_t startPos = 0;
     std::size_t endPos = 0;
     int8_t padding = 25;
 
-    std::vector<TextRender*> vector;
+    std::vector<std::unique_ptr<TextRender>> vector;
     for (; endPos < text.length(); startPos = ++endPos - 1) {
         std::size_t spacePos;
         if ((spacePos = text.find(" ", startPos)) == std::string::npos) {
@@ -89,7 +89,7 @@ std::vector<TextRender*> TextRender::makeMultilineTextRenders(std::string text, 
             }
         }
 
-        vector.push_back(new TextRender(text.substr(startPos, endPos - startPos), micro));
+        vector.push_back(std::make_unique<TextRender>(text.substr(startPos, endPos - startPos), micro));
     }
 
     return vector;

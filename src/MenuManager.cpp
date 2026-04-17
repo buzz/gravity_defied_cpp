@@ -17,16 +17,22 @@ MenuManager::MenuManager(Micro* micro)
     helpSeparatorText = std::make_unique<TextRender>("", micro); // Empty separator for help menus
 }
 
+MenuManager::~MenuManager()
+{
+    // recordManager is automatically deleted by unique_ptr
+    // All TextRender vectors are automatically cleaned up by unique_ptr
+}
+
 void MenuManager::initializePhase(int phase)
 {
     int levelIndex;
     switch (phase) {
     case 1:
         // Initialize basic state and open record store
-        playerName = defaultPlayerName;
+        playerName = defaultPlayerName; // std::array copy
         onOffOptions = { "On", "Off" };
         inputMethodNames = { "Keyset 1", "Keyset 2", "Keyset 3" };
-        recordManager = new RecordManager();
+        recordManager = std::make_unique<RecordManager>();
         finishTime = -1L;
         finishTimeSeconds = -1;
         finishTimeCentiseconds = -1;
@@ -81,7 +87,7 @@ void MenuManager::initializePhase(int phase)
         recordData = loadPlayerName(16, (int8_t)-1);
         if (!recordData.empty() && recordData[0] != -1) {
             for (levelIndex = 0; levelIndex < 3; ++levelIndex) {
-                playerName[levelIndex] = recordData[levelIndex];
+                playerName[levelIndex] = static_cast<char>(recordData[levelIndex]);
             }
         }
 
@@ -154,47 +160,47 @@ void MenuManager::initializePhase(int phase)
         return;
     case 4: {
         // Create main menu screens
-        mainMenu = new GameMenu("Main", micro, nullptr);
-        playMenu = new GameMenu("Play", micro, mainMenu);
-        optionsMenu = new GameMenu("Options", micro, mainMenu);
-        aboutMenu = new GameMenu("About", micro, mainMenu);
-        helpMenu = new GameMenu("Help", micro, mainMenu);
-        backSetting = new SettingsStringRender("Back", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        goToMainSetting = new SettingsStringRender("Go to Main", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        continueSetting = new SettingsStringRender("Continue", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        playMenuSetting = new SettingsStringRender("Play Menu", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
+        mainMenu = std::make_unique<GameMenu>("Main", micro, nullptr);
+        playMenu = std::make_unique<GameMenu>("Play", micro, mainMenu.get());
+        optionsMenu = std::make_unique<GameMenu>("Options", micro, mainMenu.get());
+        aboutMenu = std::make_unique<GameMenu>("About", micro, mainMenu.get());
+        helpMenu = std::make_unique<GameMenu>("Help", micro, mainMenu.get());
+        backSetting = std::make_unique<SettingsStringRender>("Back", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        goToMainSetting = std::make_unique<SettingsStringRender>("Go to Main", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        continueSetting = std::make_unique<SettingsStringRender>("Continue", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        playMenuSetting = std::make_unique<SettingsStringRender>("Play Menu", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
 
         std::shared_ptr boldSmallFont = FontStorage::getFont(Font::STYLE_BOLD, Font::SIZE_SMALL);
         if (aboutMenu->xPos + boldSmallFont->stringWidth("http://www.codebrew.se/") >= getCanvasWidth()) {
-            codebrewLinkText = new TextRender("www.codebrew.se", micro);
+            codebrewLinkText = std::make_unique<TextRender>("www.codebrew.se", micro);
         } else {
-            codebrewLinkText = new TextRender("http://www.codebrew.se/", micro);
+            codebrewLinkText = std::make_unique<TextRender>("http://www.codebrew.se/", micro);
         }
 
         codebrewLinkText->setFont(boldSmallFont);
-        highscoreMenu = new GameMenu("Highscore", micro, playMenu);
-        finishedTrackMenu = new GameMenu("Finished!", micro, playMenu);
+        highscoreMenu = std::make_unique<GameMenu>("Highscore", micro, playMenu.get());
+        finishedTrackMenu = std::make_unique<GameMenu>("Finished!", micro, playMenu.get());
     }
         return;
     case 5:
         // Create ingame and confirmation menus
-        ingameMenu = new GameMenu("Ingame", micro, playMenu);
-        enterNameMenu = new GameMenu("Enter Name", micro, finishedTrackMenu, playerName);
-        confirmClearHighscoresMenu = new GameMenu("Confirm Clear", micro, optionsMenu);
-        confirmFullResetMenu = new GameMenu("Confirm Reset", micro, confirmClearHighscoresMenu);
-        playMenuTask = new PhysicsElemOrMenuItem("Play Menu", playMenu, this);
-        optionsTask = new PhysicsElemOrMenuItem("Options", optionsMenu, this);
-        helpTask = new PhysicsElemOrMenuItem("Help", helpMenu, this);
-        aboutTask = new PhysicsElemOrMenuItem("About", aboutMenu, this);
-        exitGameSetting = new SettingsStringRender("Exit Game", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        mainMenu->addMenuElement(playMenuTask);
-        mainMenu->addMenuElement(optionsTask);
-        mainMenu->addMenuElement(helpTask);
-        mainMenu->addMenuElement(aboutTask);
-        mainMenu->addMenuElement(exitGameSetting);
-        levelSetting = new SettingsStringRender("Level", lastSelectedLevel, this, levelNames, false, micro, playMenu, false);
-        trackSetting = new SettingsStringRender("Track", lastSelectedTrackPerLevel[lastSelectedLevel], this, trackNamesByLevel[lastSelectedLevel], false, micro, playMenu, false);
-        leagueSetting = new SettingsStringRender("League", lastSelectedLeague, this, leagueNames, false, micro, playMenu, false);
+        ingameMenu = std::make_unique<GameMenu>("Ingame", micro, playMenu.get());
+        enterNameMenu = std::make_unique<GameMenu>("Enter Name", micro, finishedTrackMenu.get(), playerName.data());
+        confirmClearHighscoresMenu = std::make_unique<GameMenu>("Confirm Clear", micro, optionsMenu.get());
+        confirmFullResetMenu = std::make_unique<GameMenu>("Confirm Reset", micro, confirmClearHighscoresMenu.get());
+        playMenuTask = std::make_unique<PhysicsElemOrMenuItem>("Play Menu", playMenu.get(), this);
+        optionsTask = std::make_unique<PhysicsElemOrMenuItem>("Options", optionsMenu.get(), this);
+        helpTask = std::make_unique<PhysicsElemOrMenuItem>("Help", helpMenu.get(), this);
+        aboutTask = std::make_unique<PhysicsElemOrMenuItem>("About", aboutMenu.get(), this);
+        exitGameSetting = std::make_unique<SettingsStringRender>("Exit Game", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        mainMenu->addMenuElement(playMenuTask.get());
+        mainMenu->addMenuElement(optionsTask.get());
+        mainMenu->addMenuElement(helpTask.get());
+        mainMenu->addMenuElement(aboutTask.get());
+        mainMenu->addMenuElement(exitGameSetting.get());
+        levelSetting = std::make_unique<SettingsStringRender>("Level", lastSelectedLevel, this, levelNames, false, micro, playMenu.get(), false);
+        trackSetting = std::make_unique<SettingsStringRender>("Track", lastSelectedTrackPerLevel[lastSelectedLevel], this, trackNamesByLevel[lastSelectedLevel], false, micro, playMenu.get(), false);
+        leagueSetting = std::make_unique<SettingsStringRender>("League", lastSelectedLeague, this, leagueNames, false, micro, playMenu.get(), false);
 
         try {
             trackSetting->setAvailableOptions(maxUnlockedTracksPerLevel[lastSelectedLevel]);
@@ -204,119 +210,119 @@ void MenuManager::initializePhase(int phase)
 
         levelSetting->setAvailableOptions(maxAvailableLevels);
         leagueSetting->setAvailableOptions(maxAvailableLeagues);
-        highscoreTask = new PhysicsElemOrMenuItem("Highscore", highscoreMenu, this);
-        highscoreMenu->addMenuElement(backSetting);
-        startTask = new SettingsStringRender("Start>", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        playMenu->addMenuElement(startTask);
-        playMenu->addMenuElement(levelSetting);
-        playMenu->addMenuElement(trackSetting);
-        playMenu->addMenuElement(leagueSetting);
-        playMenu->addMenuElement(highscoreTask);
-        playMenu->addMenuElement(goToMainSetting);
+        highscoreTask = std::make_unique<PhysicsElemOrMenuItem>("Highscore", highscoreMenu.get(), this);
+        highscoreMenu->addMenuElement(backSetting.get());
+        startTask = std::make_unique<SettingsStringRender>("Start>", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        playMenu->addMenuElement(startTask.get());
+        playMenu->addMenuElement(levelSetting.get());
+        playMenu->addMenuElement(trackSetting.get());
+        playMenu->addMenuElement(leagueSetting.get());
+        playMenu->addMenuElement(highscoreTask.get());
+        playMenu->addMenuElement(goToMainSetting.get());
 
-        perspectiveSetting = new SettingsStringRender("Perspective", perspectiveDisabled, this, onOffOptions, true, micro, optionsMenu, false);
-        shadowsSetting = new SettingsStringRender("Shadows", shadowsDisabled, this, onOffOptions, true, micro, optionsMenu, false);
-        driverSpriteSetting = new SettingsStringRender("Driver sprite", driverSpriteDisabled, this, onOffOptions, true, micro, optionsMenu, false);
-        bikeSpriteSetting = new SettingsStringRender("Bike sprite", bikeSpriteDisabled, this, onOffOptions, true, micro, optionsMenu, false);
-        inputSetting = new SettingsStringRender("Input", inputMethod, this, inputMethodNames, false, micro, optionsMenu, false);
-        lookAheadSetting = new SettingsStringRender("Look ahead", lookAheadDisabled, this, onOffOptions, true, micro, optionsMenu, false);
-        clearHighscoreTask = new PhysicsElemOrMenuItem("Clear highscore", confirmClearHighscoresMenu, this);
+        perspectiveSetting = std::make_unique<SettingsStringRender>("Perspective", perspectiveDisabled, this, onOffOptions, true, micro, optionsMenu.get(), false);
+        shadowsSetting = std::make_unique<SettingsStringRender>("Shadows", shadowsDisabled, this, onOffOptions, true, micro, optionsMenu.get(), false);
+        driverSpriteSetting = std::make_unique<SettingsStringRender>("Driver sprite", driverSpriteDisabled, this, onOffOptions, true, micro, optionsMenu.get(), false);
+        bikeSpriteSetting = std::make_unique<SettingsStringRender>("Bike sprite", bikeSpriteDisabled, this, onOffOptions, true, micro, optionsMenu.get(), false);
+        inputSetting = std::make_unique<SettingsStringRender>("Input", inputMethod, this, inputMethodNames, false, micro, optionsMenu.get(), false);
+        lookAheadSetting = std::make_unique<SettingsStringRender>("Look ahead", lookAheadDisabled, this, onOffOptions, true, micro, optionsMenu.get(), false);
+        clearHighscoreTask = std::make_unique<PhysicsElemOrMenuItem>("Clear highscore", confirmClearHighscoresMenu.get(), this);
         return;
     case 6:
         // Populate options menu and create help menus
-        optionsMenu->addMenuElement(perspectiveSetting);
-        optionsMenu->addMenuElement(shadowsSetting);
-        optionsMenu->addMenuElement(driverSpriteSetting);
-        optionsMenu->addMenuElement(bikeSpriteSetting);
-        optionsMenu->addMenuElement(inputSetting);
-        optionsMenu->addMenuElement(lookAheadSetting);
-        optionsMenu->addMenuElement(clearHighscoreTask);
-        optionsMenu->addMenuElement(backSetting);
-        confirmNoSetting = new SettingsStringRender("No", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        confirmYesSetting = new SettingsStringRender("Yes", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        fullResetTask = new PhysicsElemOrMenuItem("Full Reset", confirmFullResetMenu, this);
-        addMultilineTextToMenu(confirmClearHighscoresMenu, "Clearing the highscores can not be undone. It will remove all the registered times on all tracks.");
-        addMultilineTextToMenu(confirmClearHighscoresMenu, "Would you like to clear the highscores?");
-        confirmClearHighscoresMenu->addMenuElement(confirmNoSetting);
-        confirmClearHighscoresMenu->addMenuElement(confirmYesSetting);
-        confirmClearHighscoresMenu->addMenuElement(fullResetTask);
-        addMultilineTextToMenu(confirmFullResetMenu, "A full reset can not be undone. It will relock all tracks and leagues and clear back all settings to default. A full reset will exit the application.");
-        addMultilineTextToMenu(confirmFullResetMenu, "Would you like to do a full reset?");
-        confirmFullResetMenu->addMenuElement(confirmNoSetting);
-        confirmFullResetMenu->addMenuElement(confirmYesSetting);
-        helpObjectiveMenu = new GameMenu("Objective", micro, helpMenu);
-        helpObjectiveTask = new PhysicsElemOrMenuItem("Objective", helpObjectiveMenu, this);
-        addMultilineTextToMenu(helpObjectiveMenu, "Race to the finish line as fast as you can without crashing. By leaning forward and backward you can adjust the rotation of your bike. By landing on both wheels after jumping, your bike won't crash as easily. Beware, the levels tend to get harder and harder...");
-        helpObjectiveMenu->addMenuElement(backSetting);
-        helpMenu->addMenuElement(helpObjectiveTask);
-        helpKeysMenu = new GameMenu("Keys", micro, helpMenu);
-        helpKeysTask = new PhysicsElemOrMenuItem("Keys", helpKeysMenu, this);
-        addMultilineTextToMenu(helpKeysMenu, "- " + inputMethodNames[0] + " -");
-        addMultilineTextToMenu(helpKeysMenu, "UP accelerates, DOWN brakes, RIGHT leans forward and LEFT leans backward. 1 accelerates and leans backward. 3 accelerates and leans forward. 7 brakes and leans backward. 9 brakes and leans forward.");
+        optionsMenu->addMenuElement(perspectiveSetting.get());
+        optionsMenu->addMenuElement(shadowsSetting.get());
+        optionsMenu->addMenuElement(driverSpriteSetting.get());
+        optionsMenu->addMenuElement(bikeSpriteSetting.get());
+        optionsMenu->addMenuElement(inputSetting.get());
+        optionsMenu->addMenuElement(lookAheadSetting.get());
+        optionsMenu->addMenuElement(clearHighscoreTask.get());
+        optionsMenu->addMenuElement(backSetting.get());
+        confirmNoSetting = std::make_unique<SettingsStringRender>("No", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        confirmYesSetting = std::make_unique<SettingsStringRender>("Yes", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        fullResetTask = std::make_unique<PhysicsElemOrMenuItem>("Full Reset", confirmFullResetMenu.get(), this);
+        addMultilineTextToMenu(confirmClearHighscoresMenu.get(), "Clearing the highscores can not be undone. It will remove all the registered times on all tracks.");
+        addMultilineTextToMenu(confirmClearHighscoresMenu.get(), "Would you like to clear the highscores?");
+        confirmClearHighscoresMenu->addMenuElement(confirmNoSetting.get());
+        confirmClearHighscoresMenu->addMenuElement(confirmYesSetting.get());
+        confirmClearHighscoresMenu->addMenuElement(fullResetTask.get());
+        addMultilineTextToMenu(confirmFullResetMenu.get(), "A full reset can not be undone. It will relock all tracks and leagues and clear back all settings to default. A full reset will exit the application.");
+        addMultilineTextToMenu(confirmFullResetMenu.get(), "Would you like to do a full reset?");
+        confirmFullResetMenu->addMenuElement(confirmNoSetting.get());
+        confirmFullResetMenu->addMenuElement(confirmYesSetting.get());
+        helpObjectiveMenu = std::make_unique<GameMenu>("Objective", micro, helpMenu.get());
+        helpObjectiveTask = std::make_unique<PhysicsElemOrMenuItem>("Objective", helpObjectiveMenu.get(), this);
+        addMultilineTextToMenu(helpObjectiveMenu.get(), "Race to the finish line as fast as you can without crashing. By leaning forward and backward you can adjust the rotation of your bike. By landing on both wheels after jumping, your bike won't crash as easily. Beware, the levels tend to get harder and harder...");
+        helpObjectiveMenu->addMenuElement(backSetting.get());
+        helpMenu->addMenuElement(helpObjectiveTask.get());
+        helpKeysMenu = std::make_unique<GameMenu>("Keys", micro, helpMenu.get());
+        helpKeysTask = std::make_unique<PhysicsElemOrMenuItem>("Keys", helpKeysMenu.get(), this);
+        addMultilineTextToMenu(helpKeysMenu.get(), "- " + inputMethodNames[0] + " -");
+        addMultilineTextToMenu(helpKeysMenu.get(), "UP accelerates, DOWN brakes, RIGHT leans forward and LEFT leans backward. 1 accelerates and leans backward. 3 accelerates and leans forward. 7 brakes and leans backward. 9 brakes and leans forward.");
         helpKeysMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpKeysMenu, "- " + inputMethodNames[1] + " -");
-        addMultilineTextToMenu(helpKeysMenu, "1 accelerates, 4 brakes, 6 leans forward and 5 leans backward.");
+        addMultilineTextToMenu(helpKeysMenu.get(), "- " + inputMethodNames[1] + " -");
+        addMultilineTextToMenu(helpKeysMenu.get(), "1 accelerates, 4 brakes, 6 leans forward and 5 leans backward.");
         helpKeysMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpKeysMenu, "- " + inputMethodNames[2] + " -");
-        addMultilineTextToMenu(helpKeysMenu, "3 accelerates, 6 brakes, 5 leans forward and 4 leans backward.");
-        helpKeysMenu->addMenuElement(backSetting);
-        helpMenu->addMenuElement(helpKeysTask);
-        helpUnlockingMenu = new GameMenu("Unlocking", micro, helpMenu);
-        helpUnlockingTask = new PhysicsElemOrMenuItem("Unlocking", helpUnlockingMenu, this);
-        addMultilineTextToMenu(helpUnlockingMenu, "By completing the easier levels, new levels will be unlocked. You will also gain access to higher leagues where more advanced bikes with different characteristics are available.");
-        helpUnlockingMenu->addMenuElement(backSetting);
-        helpMenu->addMenuElement(helpUnlockingTask);
-        helpHighscoreDescriptionMenu = new GameMenu("Highscore", micro, helpMenu);
-        helpHighscoreTask = new PhysicsElemOrMenuItem("Highscore", helpHighscoreDescriptionMenu, this);
-        addMultilineTextToMenu(helpHighscoreDescriptionMenu, "The three best times on every track are saved for each league. When beating a time on a track you will be asked to enter your name. The highscores can be viewed from the Play Menu. By pressing left and right in the highscore view you can view the highscore for a specific league. The highscore can be cleared from the options menu.");
-        helpHighscoreDescriptionMenu->addMenuElement(backSetting);
-        helpMenu->addMenuElement(helpHighscoreTask);
+        addMultilineTextToMenu(helpKeysMenu.get(), "- " + inputMethodNames[2] + " -");
+        addMultilineTextToMenu(helpKeysMenu.get(), "3 accelerates, 6 brakes, 5 leans forward and 4 leans backward.");
+        helpKeysMenu->addMenuElement(backSetting.get());
+        helpMenu->addMenuElement(helpKeysTask.get());
+        helpUnlockingMenu = std::make_unique<GameMenu>("Unlocking", micro, helpMenu.get());
+        helpUnlockingTask = std::make_unique<PhysicsElemOrMenuItem>("Unlocking", helpUnlockingMenu.get(), this);
+        addMultilineTextToMenu(helpUnlockingMenu.get(), "By completing the easier levels, new levels will be unlocked. You will also gain access to higher leagues where more advanced bikes with different characteristics are available.");
+        helpUnlockingMenu->addMenuElement(backSetting.get());
+        helpMenu->addMenuElement(helpUnlockingTask.get());
+        helpHighscoreDescriptionMenu = std::make_unique<GameMenu>("Highscore", micro, helpMenu.get());
+        helpHighscoreTask = std::make_unique<PhysicsElemOrMenuItem>("Highscore", helpHighscoreDescriptionMenu.get(), this);
+        addMultilineTextToMenu(helpHighscoreDescriptionMenu.get(), "The three best times on every track are saved for each league. When beating a time on a track you will be asked to enter your name. The highscores can be viewed from the Play Menu. By pressing left and right in the highscore view you can view the highscore for a specific league. The highscore can be cleared from the options menu.");
+        helpHighscoreDescriptionMenu->addMenuElement(backSetting.get());
+        helpMenu->addMenuElement(helpHighscoreTask.get());
         return;
     case 7:
         // Create help options description menu
-        helpOptionsDescriptionMenu = new GameMenu("Options", micro, helpMenu);
-        helpOptionsTask = new PhysicsElemOrMenuItem("Options", helpOptionsDescriptionMenu, this);
+        helpOptionsDescriptionMenu = std::make_unique<GameMenu>("Options", micro, helpMenu.get());
+        helpOptionsTask = std::make_unique<PhysicsElemOrMenuItem>("Options", helpOptionsDescriptionMenu.get(), this);
 
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Perspective: On/Off");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <On>. Turns on and off the perspective view of the tracks.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Perspective: On/Off");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <On>. Turns on and off the perspective view of the tracks.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Shadows: On/Off");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <On>. Turns on and off the shadows.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Shadows: On/Off");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <On>. Turns on and off the shadows.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Driver Sprite: On / Off");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <On>. <On> uses a texture for the driver. <Off> uses line graphics.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Driver Sprite: On / Off");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <On>. <On> uses a texture for the driver. <Off> uses line graphics.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Bike Sprite: On / Off");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <On>. <On> uses a texture for the bike. <Off> uses line graphics.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Bike Sprite: On / Off");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <On>. <On> uses a texture for the bike. <Off> uses line graphics.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Input: Keyset 1,2,3 ");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <1>. Determines which type of input should be used when playing. See \"Keys\" in the help menu for more info.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Input: Keyset 1,2,3 ");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <1>. Determines which type of input should be used when playing. See \"Keys\" in the help menu for more info.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Look ahead: On/Off");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Default: <On>. Turns on and off smart camera movement.");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Look ahead: On/Off");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Default: <On>. Turns on and off smart camera movement.");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Clear highscore");
-        addMultilineTextToMenu(helpOptionsDescriptionMenu, "Lets you clear the highscores. Here you can also do a \"Full Reset\" which will reset the game to original state (clear settings, highscores, unlocked levels and leagues).");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Clear highscore");
+        addMultilineTextToMenu(helpOptionsDescriptionMenu.get(), "Lets you clear the highscores. Here you can also do a \"Full Reset\" which will reset the game to original state (clear settings, highscores, unlocked levels and leagues).");
         helpOptionsDescriptionMenu->addMenuElement(helpSeparatorText.get());
-        helpOptionsDescriptionMenu->addMenuElement(backSetting);
-        helpMenu->addMenuElement(helpOptionsTask);
-        helpMenu->addMenuElement(backSetting);
-        addMultilineTextToMenu(aboutMenu, "\"Gravity Defied - Trial Racing\" v1.0 by Codebrew Software © 2004.");
-        addMultilineTextToMenu(aboutMenu, "brought 2 you by pascha.                For information visit:");
-        aboutMenu->addMenuElement(codebrewLinkText);
-        aboutMenu->addMenuElement(backSetting);
-        nextTrackSetting = new SettingsStringRender("Track: " + micro->levelLoader->getName(0, 1), 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        restartTrackSetting = new SettingsStringRender("Restart: " + micro->levelLoader->getName(0, 0), 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        ingameMenu->addMenuElement(continueSetting);
-        ingameMenu->addMenuElement(restartTrackSetting);
-        ingameMenu->addMenuElement(optionsTask);
-        ingameMenu->addMenuElement(helpTask);
-        ingameMenu->addMenuElement(playMenuSetting);
-        okSetting = new SettingsStringRender("Ok", 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        nameEntrySetting = new SettingsStringRender("Name - " + std::string(playerName), 0, this, std::vector<std::string>(), false, micro, mainMenu, true);
-        okCommand = new Command("Ok", 4, 1);
-        backCommand = new Command("Back", 2, 1);
-        switchToMenu(mainMenu, false);
+        helpOptionsDescriptionMenu->addMenuElement(backSetting.get());
+        helpMenu->addMenuElement(helpOptionsTask.get());
+        helpMenu->addMenuElement(backSetting.get());
+        addMultilineTextToMenu(aboutMenu.get(), "\"Gravity Defied - Trial Racing\" v1.0 by Codebrew Software © 2004.");
+        addMultilineTextToMenu(aboutMenu.get(), "brought 2 you by pascha.                For information visit:");
+        aboutMenu->addMenuElement(codebrewLinkText.get());
+        aboutMenu->addMenuElement(backSetting.get());
+        nextTrackSetting = std::make_unique<SettingsStringRender>("Track: " + micro->levelLoader->getName(0, 1), 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        restartTrackSetting = std::make_unique<SettingsStringRender>("Restart: " + micro->levelLoader->getName(0, 0), 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        ingameMenu->addMenuElement(continueSetting.get());
+        ingameMenu->addMenuElement(restartTrackSetting.get());
+        ingameMenu->addMenuElement(optionsTask.get());
+        ingameMenu->addMenuElement(helpTask.get());
+        ingameMenu->addMenuElement(playMenuSetting.get());
+        okSetting = std::make_unique<SettingsStringRender>("Ok", 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        nameEntrySetting = std::make_unique<SettingsStringRender>("Name - " + std::string(playerName.data()), 0, this, std::vector<std::string>(), false, micro, mainMenu.get(), true);
+        okCommand = std::make_unique<Command>("Ok", 4, 1);
+        backCommand = std::make_unique<Command>("Back", 2, 1);
+        switchToMenu(mainMenu.get(), false);
 
         menuBackgroundImage = std::make_unique<Image>("raster.png");
 
@@ -327,10 +333,11 @@ void MenuManager::initializePhase(int phase)
 
 void MenuManager::addMultilineTextToMenu(GameMenu* menu, const std::string& text)
 {
-    std::vector<TextRender*> textRenders = TextRender::makeMultilineTextRenders(text, micro);
+    auto textRenders = TextRender::makeMultilineTextRenders(text, micro);
 
-    for (std::size_t i = 0; i < textRenders.size(); ++i) {
-        menu->addMenuElement(textRenders[i]);
+    for (auto& textRender : textRenders) {
+        menu->addMenuElement(textRender.get());
+        multilineTextRenders.push_back(std::move(textRender));
     }
 }
 
@@ -347,16 +354,19 @@ bool MenuManager::consumeShouldStartRaceFlag()
 void MenuManager::saveHighscoreAndShowResults()
 {
     // Save the record and update progression
-    recordManager->addRecord(leagueSetting->getCurrentOptionPos(), playerName, finishTime);
+    recordManager->addRecord(leagueSetting->getCurrentOptionPos(), playerName.data(), finishTime);
     recordManager->writeRecordInfo();
     isAllTracksCompletedAtLevel = false;
     finishedTrackMenu->clearVector();
-    finishedTrackMenu->addMenuElement(new TextRender("Time: " + finishTimeFormatted, micro));
+    finishedTrackMenuTextRenders.clear();
+    finishedTrackMenuTextRenders.push_back(std::make_unique<TextRender>("Time: " + finishTimeFormatted, micro));
+    finishedTrackMenu->addMenuElement(finishedTrackMenuTextRenders.back().get());
     std::vector<std::string> recordDescriptions = recordManager->getRecordDescription(leagueSetting->getCurrentOptionPos());
 
     for (std::size_t i = 0; i < recordDescriptions.size(); ++i) {
         if (recordDescriptions[i] != "") {
-            finishedTrackMenu->addMenuElement(new TextRender(std::to_string(i + 1) + "." + recordDescriptions[i], micro));
+            finishedTrackMenuTextRenders.push_back(std::make_unique<TextRender>(std::to_string(i + 1) + "." + recordDescriptions[i], micro));
+            finishedTrackMenu->addMenuElement(finishedTrackMenuTextRenders.back().get());
         }
     }
 
@@ -402,7 +412,7 @@ void MenuManager::saveHighscoreAndShowResults()
     }
 
     int completedTrackCount = countRecordStoresForLevel(levelSetting->getCurrentOptionPos());
-    addMultilineTextToMenu(finishedTrackMenu, completedTrackCount + " of " + std::to_string(trackNamesByLevel[levelSetting->getCurrentOptionPos()].size()) + " tracks in " + levelNames[levelSetting->getCurrentOptionPos()] + " completed.");
+    addMultilineTextToMenu(finishedTrackMenu.get(), completedTrackCount + " of " + std::to_string(trackNamesByLevel[levelSetting->getCurrentOptionPos()].size()) + " tracks in " + levelNames[levelSetting->getCurrentOptionPos()] + " completed.");
     if (!isAllTracksCompletedAtLevel) {
         restartTrackSetting->setText("Restart: " + micro->levelLoader->getName(levelSetting->getCurrentOptionPos(), trackSetting->getCurrentOptionPos()));
         nextTrackSetting->setText("Next: " + micro->levelLoader->getName(savedLevelBeforeMenu, savedTrackBeforeMenu + 1));
@@ -414,9 +424,10 @@ void MenuManager::saveHighscoreAndShowResults()
         }
 
         if (newlyUnlockedLeague != -1) {
-            addMultilineTextToMenu(finishedTrackMenu, "Congratultions! You have successfully unlocked a new league: " + leagueNames[newlyUnlockedLeague]);
+            addMultilineTextToMenu(finishedTrackMenu.get(), "Congratultions! You have successfully unlocked a new league: " + leagueNames[newlyUnlockedLeague]);
             if (newlyUnlockedLeague == 3) {
-                finishedTrackMenu->addMenuElement(new TextRender("Enjoy...", micro));
+                finishedTrackMenuTextRenders.push_back(std::make_unique<TextRender>("Enjoy...", micro));
+                finishedTrackMenu->addMenuElement(finishedTrackMenuTextRenders.back().get());
             }
 
             showAlert("League unlocked", "You have successfully unlocked a new league: " + leagueNames[newlyUnlockedLeague], nullptr);
@@ -430,19 +441,19 @@ void MenuManager::saveHighscoreAndShowResults()
             }
 
             if (!allTracksCompleted) {
-                addMultilineTextToMenu(finishedTrackMenu, "You have completed all tracks at this level.");
+                addMultilineTextToMenu(finishedTrackMenu.get(), "You have completed all tracks at this level.");
             }
         }
     }
 
     if (!isAllTracksCompletedAtLevel) {
-        finishedTrackMenu->addMenuElement(nextTrackSetting);
+        finishedTrackMenu->addMenuElement(nextTrackSetting.get());
     }
 
     restartTrackSetting->setText("Restart: " + micro->levelLoader->getName(savedLevelBeforeMenu, savedTrackBeforeMenu));
-    finishedTrackMenu->addMenuElement(restartTrackSetting);
-    finishedTrackMenu->addMenuElement(playMenuSetting);
-    switchToMenu(finishedTrackMenu, false);
+    finishedTrackMenu->addMenuElement(restartTrackSetting.get());
+    finishedTrackMenu->addMenuElement(playMenuSetting.get());
+    switchToMenu(finishedTrackMenu.get(), false);
 }
 
 void MenuManager::requestRepaint()
@@ -466,7 +477,7 @@ void MenuManager::runMenuLoop(int menuType)
     switch (menuType) {
     // main menu
     case 0:
-        switchToMenu(mainMenu, false);
+        switchToMenu(mainMenu.get(), false);
         micro->gamePhysics->enableGenerateInputAI();
         shouldStartRaceImmediately = true;
         break;
@@ -476,7 +487,7 @@ void MenuManager::runMenuLoop(int menuType)
         savedTrackBeforeMenu = trackSetting->getCurrentOptionPos();
         restartTrackSetting->setText("Restart: " + micro->levelLoader->getName(savedLevelBeforeMenu, savedTrackBeforeMenu));
         shouldStartRaceImmediately = false;
-        switchToMenu(ingameMenu, false);
+        switchToMenu(ingameMenu.get(), false);
         break;
     // finished track menu
     case 2: {
@@ -489,7 +500,9 @@ void MenuManager::runMenuLoop(int menuType)
         finishTimeFormatted = formatTime(finishTime);
         if (newRecordPosition >= 0 && newRecordPosition <= 2) {
             // New record is in top 3 - show name entry
-            TextRender* firstPlaceText = new TextRender("", micro);
+            finishedTrackMenuTextRenders.clear();
+            finishedTrackMenuTextRenders.push_back(std::make_unique<TextRender>("", micro));
+            TextRender* firstPlaceText = finishedTrackMenuTextRenders.back().get();
             firstPlaceText->setDx(GameCanvas::spriteSizeX[5] + 1);
             switch (newRecordPosition) {
             case 0:
@@ -506,19 +519,20 @@ void MenuManager::runMenuLoop(int menuType)
             }
 
             finishedTrackMenu->addMenuElement(firstPlaceText);
-            TextRender* timeText = new TextRender("" + finishTimeFormatted, micro);
+            finishedTrackMenuTextRenders.push_back(std::make_unique<TextRender>("" + finishTimeFormatted, micro));
+            TextRender* timeText = finishedTrackMenuTextRenders.back().get();
             timeText->setDx(GameCanvas::spriteSizeX[5] + 1);
             finishedTrackMenu->addMenuElement(timeText);
-            finishedTrackMenu->addMenuElement(okSetting);
-            finishedTrackMenu->addMenuElement(nameEntrySetting);
-            switchToMenu(finishedTrackMenu, false);
+            finishedTrackMenu->addMenuElement(okSetting.get());
+            finishedTrackMenu->addMenuElement(nameEntrySetting.get());
+            switchToMenu(finishedTrackMenu.get(), false);
             isMenuRenderingBlocked = false;
         } else {
             saveHighscoreAndShowResults();
         }
     } break;
     default:
-        switchToMenu(mainMenu, false);
+        switchToMenu(mainMenu.get(), false);
         break;
     }
 
@@ -607,7 +621,7 @@ void MenuManager::processKey(int keyCode)
             return;
         case 2: // LEFT
             currentGameMenu->processGameActionUpd(3);
-            if (currentGameMenu == highscoreMenu) {
+            if (currentGameMenu == highscoreMenu.get()) {
                 --highscoreLeagueViewIndex;
                 if (highscoreLeagueViewIndex < 0) {
                     highscoreLeagueViewIndex = 0;
@@ -622,7 +636,7 @@ void MenuManager::processKey(int keyCode)
             break;
         case 5: // RIGHT
             currentGameMenu->processGameActionUpd(2);
-            if (currentGameMenu == highscoreMenu) {
+            if (currentGameMenu == highscoreMenu.get()) {
                 ++highscoreLeagueViewIndex;
                 if (highscoreLeagueViewIndex > leagueSetting->getMaxAvailableOptionPos()) {
                     highscoreLeagueViewIndex = leagueSetting->getMaxAvailableOptionPos();
@@ -645,18 +659,24 @@ void MenuManager::processKey(int keyCode)
 void MenuManager::handleCommand(Command* command, Displayable* displayable)
 {
     (void)displayable;
-    if (command == okCommand) {
+    if (command == okCommand.get()) {
         if (currentGameMenu != nullptr) {
             currentGameMenu->processGameActionUpd(1);
             return;
         }
-    } else if (command == backCommand && currentGameMenu != nullptr) {
-        if (currentGameMenu == ingameMenu) {
+    } else if (command == backCommand.get() && currentGameMenu != nullptr) {
+        if (currentGameMenu == ingameMenu.get()) {
             micro->menuToGame();
             return;
         }
 
-        switchToMenu(currentGameMenu->getGameMenu(), true);
+        GameMenu* parentMenu = currentGameMenu->getGameMenu();
+        // If there's no parent menu, user is at root - exit the game
+        if (parentMenu == nullptr) {
+            Micro::isGameLoopRunning = false;
+        }
+
+        switchToMenu(parentMenu, true);
     }
 }
 
@@ -667,28 +687,33 @@ GameMenu* MenuManager::getCurrentMenu()
 
 void MenuManager::switchToMenu(GameMenu* menu, bool skipSelectionReset)
 {
-    micro->gameCanvas->removeCommand(backCommand);
-    if (menu != mainMenu && menu != finishedTrackMenu && menu != nullptr) {
-        micro->gameCanvas->addCommand(backCommand);
+    micro->gameCanvas->removeCommand(backCommand.get());
+    if (menu != mainMenu.get() && menu != finishedTrackMenu.get() && menu != nullptr) {
+        micro->gameCanvas->addCommand(backCommand.get());
     }
 
-    if (menu == highscoreMenu) {
+    if (menu == highscoreMenu.get()) {
         highscoreLeagueViewIndex = leagueSetting->getCurrentOptionPos();
         refreshHighscoreDisplay(highscoreLeagueViewIndex);
-    } else if (menu == finishedTrackMenu) {
-        playerName = enterNameMenu->getStrArr();
-        nameEntrySetting->setText("Name - " + std::string(playerName));
-    } else if (menu == playMenu) {
-        trackSetting->setOptionsList(micro->levelLoader->trackNames[levelSetting->getCurrentOptionPos()]);
-        if (currentGameMenu == trackSelectionParentMenu) {
+    } else if (menu == finishedTrackMenu.get()) {
+        char* newName = enterNameMenu->getStrArr();
+        for (int i = 0; i < 3; ++i) {
+            playerName[i] = newName[i];
+        }
+        playerName[3] = '\0';
+        nameEntrySetting->setText("Name - " + std::string(playerName.data()));
+    } else if (menu == playMenu.get()) {
+        // Save track selection if coming from track selection menu
+        if (currentGameMenu == trackSetting->getCurrentMenu()) {
             lastSelectedTrackPerLevel[levelSetting->getCurrentOptionPos()] = trackSetting->getCurrentOptionPos();
         }
+        trackSetting->setOptionsList(micro->levelLoader->trackNames[levelSetting->getCurrentOptionPos()]);
 
         trackSetting->setAvailableOptions(maxUnlockedTracksPerLevel[levelSetting->getCurrentOptionPos()]);
         trackSetting->setCurentOptionPos(lastSelectedTrackPerLevel[levelSetting->getCurrentOptionPos()]);
     }
 
-    if (menu == mainMenu || menu == playMenu) {
+    if (menu == mainMenu.get() || menu == playMenu.get()) {
         micro->gamePhysics->enableGenerateInputAI();
     }
 
@@ -703,14 +728,18 @@ void MenuManager::switchToMenu(GameMenu* menu, bool skipSelectionReset)
 void MenuManager::refreshHighscoreDisplay(int leagueIndex)
 {
     highscoreMenu->clearVector();
+    highscoreMenuTextRenders.clear();
     recordManager->openRecordStore(levelSetting->getCurrentOptionPos(), trackSetting->getCurrentOptionPos());
-    highscoreMenu->addMenuElement(new TextRender(micro->levelLoader->getName(levelSetting->getCurrentOptionPos(), trackSetting->getCurrentOptionPos()), micro));
-    highscoreMenu->addMenuElement(new TextRender("LEAGUE: " + leagueSetting->getOptionsList()[leagueIndex], micro));
+    highscoreMenuTextRenders.push_back(std::make_unique<TextRender>(micro->levelLoader->getName(levelSetting->getCurrentOptionPos(), trackSetting->getCurrentOptionPos()), micro));
+    highscoreMenu->addMenuElement(highscoreMenuTextRenders.back().get());
+    highscoreMenuTextRenders.push_back(std::make_unique<TextRender>("LEAGUE: " + leagueSetting->getOptionsList()[leagueIndex], micro));
+    highscoreMenu->addMenuElement(highscoreMenuTextRenders.back().get());
     std::vector<std::string> recordDescriptions = recordManager->getRecordDescription(leagueIndex);
 
     for (std::size_t i = 0; i < recordDescriptions.size(); ++i) {
         if (recordDescriptions[i] != "") {
-            TextRender* recordText = new TextRender(std::to_string(i + 1) + "." + recordDescriptions[i], micro);
+            highscoreMenuTextRenders.push_back(std::make_unique<TextRender>(std::to_string(i + 1) + "." + recordDescriptions[i], micro));
+            TextRender* recordText = highscoreMenuTextRenders.back().get();
             recordText->setDx(GameCanvas::spriteSizeX[5] + 1);
             if (i == 0) {
                 recordText->setDrawSprite(true, 5);
@@ -726,10 +755,11 @@ void MenuManager::refreshHighscoreDisplay(int leagueIndex)
 
     recordManager->closeRecordStore();
     if (recordDescriptions[0] == "") {
-        highscoreMenu->addMenuElement(new TextRender("No Highscores", micro));
+        highscoreMenuTextRenders.push_back(std::make_unique<TextRender>("No Highscores", micro));
+        highscoreMenu->addMenuElement(highscoreMenuTextRenders.back().get());
     }
 
-    highscoreMenu->addMenuElement(backSetting);
+    highscoreMenu->addMenuElement(backSetting.get());
 }
 
 /* synchronized */ void MenuManager::saveStateAndCloseRecordStore()
@@ -750,7 +780,7 @@ void MenuManager::refreshHighscoreDisplay(int leagueIndex)
 void MenuManager::saveSettingsToBuffer()
 {
     // Copy player name to buffer (indices 16-18)
-    savePlayerNameToBuffer(16, playerName);
+    savePlayerNameToBuffer(16, playerName.data());
 
     // Save all settings to the 19-byte buffer
     setSavedStateValue(0, (int8_t)perspectiveSetting->getCurrentOptionPos());
@@ -805,7 +835,7 @@ void MenuManager::showAlert(const std::string& title, const std::string& message
 
 void MenuManager::handleMenuSelection(IGameMenuElement* element)
 {
-    if (element == startTask) {
+    if (element == startTask.get()) {
         if (levelSetting->getCurrentOptionPos() <= levelSetting->getMaxAvailableOptionPos() && trackSetting->getCurrentOptionPos() <= trackSetting->getMaxAvailableOptionPos() && leagueSetting->getCurrentOptionPos() <= leagueSetting->getMaxAvailableOptionPos()) {
             micro->gamePhysics->disableGenerateInputAI();
             micro->levelLoader->loadTrack(levelSetting->getCurrentOptionPos(), trackSetting->getCurrentOptionPos());
@@ -815,24 +845,24 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
         } else {
             showAlert("GDTR", "Complete more tracks to unlock this track/league combo.", nullptr);
         }
-    } else if (element == perspectiveSetting) {
+    } else if (element == perspectiveSetting.get()) {
         micro->gamePhysics->invertYPositions(perspectiveSetting->getCurrentOptionPos() == 0);
         LevelLoader::isEnabledPerspective = perspectiveSetting->getCurrentOptionPos() == 0;
-    } else if (element == shadowsSetting) {
+    } else if (element == shadowsSetting.get()) {
         LevelLoader::isEnabledShadows = shadowsSetting->getCurrentOptionPos() == 0;
     } else {
-        if (element == driverSpriteSetting) {
+        if (element == driverSpriteSetting.get()) {
             if (driverSpriteSetting->checkAndClearSelectionFlag()) {
                 driverSpriteSetting->setCurentOptionPos(driverSpriteSetting->getCurrentOptionPos() + 1);
                 return;
             }
-        } else if (element == bikeSpriteSetting) {
+        } else if (element == bikeSpriteSetting.get()) {
             if (bikeSpriteSetting->checkAndClearSelectionFlag()) {
                 bikeSpriteSetting->setCurentOptionPos(bikeSpriteSetting->getCurrentOptionPos() + 1);
                 return;
             }
         } else {
-            if (element == inputSetting) {
+            if (element == inputSetting.get()) {
                 if (inputSetting->checkAndClearSelectionFlag()) {
                     inputSetting->setCurentOptionPos(inputSetting->getCurrentOptionPos() + 1);
                 }
@@ -841,16 +871,16 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                 return;
             }
 
-            if (element == lookAheadSetting) {
+            if (element == lookAheadSetting.get()) {
                 micro->gamePhysics->setEnableLookAhead(lookAheadSetting->getCurrentOptionPos() == 0);
                 return;
             }
 
-            if (element == confirmYesSetting) {
-                if (currentGameMenu == confirmClearHighscoresMenu) {
+            if (element == confirmYesSetting.get()) {
+                if (currentGameMenu == confirmClearHighscoresMenu.get()) {
                     recordManager->deleteRecordStores();
                     showAlert("Cleared", "Highscores have been cleared", nullptr);
-                } else if (currentGameMenu == confirmFullResetMenu) {
+                } else if (currentGameMenu == confirmFullResetMenu.get()) {
                     performFullReset();
                     showAlert("Reset", "Master reset. Application will be closed.", nullptr);
                 }
@@ -859,17 +889,17 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                 return;
             }
 
-            if (element == confirmNoSetting) {
+            if (element == confirmNoSetting.get()) {
                 switchToMenu(currentGameMenu->getGameMenu(), false);
                 return;
             }
 
-            if (element == backSetting) {
+            if (element == backSetting.get()) {
                 switchToMenu(currentGameMenu->getGameMenu(), true);
                 return;
             }
 
-            if (element == playMenuSetting) {
+            if (element == playMenuSetting.get()) {
                 levelSetting->setCurentOptionPos(savedLevelBeforeMenu);
                 trackSetting->setAvailableOptions(maxUnlockedTracksPerLevel[savedLevelBeforeMenu]);
                 trackSetting->setCurentOptionPos(savedTrackBeforeMenu);
@@ -877,17 +907,19 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                 return;
             }
 
-            if (element == goToMainSetting) {
-                switchToMenu(mainMenu, false);
+            if (element == goToMainSetting.get()) {
+                switchToMenu(mainMenu.get(), false);
                 return;
             }
 
-            if (element == exitGameSetting) {
+            if (element == exitGameSetting.get()) {
+                // User wants to exit the game - signal the game loop to stop
+                Micro::isGameLoopRunning = false;
                 switchToMenu(currentGameMenu->getGameMenu(), false);
                 return;
             }
 
-            if (element == restartTrackSetting) {
+            if (element == restartTrackSetting.get()) {
                 if (leagueSetting->getCurrentOptionPos() <= leagueSetting->getMaxAvailableOptionPos()) {
                     levelSetting->setCurentOptionPos(savedLevelBeforeMenu);
                     trackSetting->setAvailableOptions(maxUnlockedTracksPerLevel[savedLevelBeforeMenu]);
@@ -898,7 +930,7 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                     return;
                 }
             } else {
-                if (element == nextTrackSetting) {
+                if (element == nextTrackSetting.get()) {
                     if (!isAllTracksCompletedAtLevel) {
                         trackSetting->menuElemMethod(2);
                     }
@@ -911,41 +943,41 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                     return;
                 }
 
-                if (element == continueSetting) {
+                if (element == continueSetting.get()) {
                     requestRepaint();
                     micro->menuToGame();
                     return;
                 }
 
-                if (element == nameEntrySetting) {
+                if (element == nameEntrySetting.get()) {
                     enterNameMenu->resetToFirstItem();
-                    switchToMenu(enterNameMenu, false);
+                    switchToMenu(enterNameMenu.get(), false);
                     return;
                 }
 
-                if (element == okSetting) {
+                if (element == okSetting.get()) {
                     saveHighscoreAndShowResults();
                     return;
                 }
 
-                if (element == trackSetting) {
+                if (element == trackSetting.get()) {
                     if (trackSetting->checkAndClearSelectionFlag()) {
                         trackSetting->setAvailableOptions(maxUnlockedTracksPerLevel[levelSetting->getCurrentOptionPos()]);
                         trackSetting->init();
                         trackSelectionParentMenu = trackSetting->getParentGameMenu();
-                        switchToMenu(trackSelectionParentMenu, false);
-                        trackSelectionParentMenu->navigateToItem(trackSetting->getCurrentOptionPos());
+                        switchToMenu(trackSetting->getCurrentMenu(), false);
+                        trackSetting->getCurrentMenu()->navigateToItem(trackSetting->getCurrentOptionPos());
                     }
 
                     lastSelectedTrackPerLevel[levelSetting->getCurrentOptionPos()] = trackSetting->getCurrentOptionPos();
                     return;
                 }
 
-                if (element == levelSetting) {
+                if (element == levelSetting.get()) {
                     if (levelSetting->checkAndClearSelectionFlag()) {
                         levelSelectionMenu = levelSetting->getParentGameMenu();
-                        switchToMenu(levelSelectionMenu, false);
-                        levelSelectionMenu->navigateToItem(levelSetting->getCurrentOptionPos());
+                        switchToMenu(levelSetting->getCurrentMenu(), false);
+                        levelSetting->getCurrentMenu()->navigateToItem(levelSetting->getCurrentOptionPos());
                     }
 
                     trackSetting->setOptionsList(micro->levelLoader->trackNames[levelSetting->getCurrentOptionPos()]);
@@ -955,11 +987,11 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
                     return;
                 }
 
-                if (element == leagueSetting && leagueSetting->checkAndClearSelectionFlag()) {
+                if (element == leagueSetting.get() && leagueSetting->checkAndClearSelectionFlag()) {
                     leagueSelectionMenu = leagueSetting->getParentGameMenu();
                     leagueSetting->setParentGameMenu(currentGameMenu);
-                    switchToMenu(leagueSelectionMenu, false);
-                    leagueSelectionMenu->navigateToItem(leagueSetting->getCurrentOptionPos());
+                    switchToMenu(leagueSetting->getCurrentMenu(), false);
+                    leagueSetting->getCurrentMenu()->navigateToItem(leagueSetting->getCurrentOptionPos());
                 }
             }
         }
@@ -1113,17 +1145,17 @@ void MenuManager::performFullReset()
 
 void MenuManager::removeCommands()
 {
-    micro->gameCanvas->removeCommand(okCommand);
-    micro->gameCanvas->removeCommand(backCommand);
+    micro->gameCanvas->removeCommand(okCommand.get());
+    micro->gameCanvas->removeCommand(backCommand.get());
 }
 
 void MenuManager::addCommands()
 {
-    if (currentGameMenu != mainMenu && currentGameMenu != finishedTrackMenu && currentGameMenu != nullptr) {
-        micro->gameCanvas->addCommand(backCommand);
+    if (currentGameMenu != mainMenu.get() && currentGameMenu != finishedTrackMenu.get() && currentGameMenu != nullptr) {
+        micro->gameCanvas->addCommand(backCommand.get());
     }
 
-    micro->gameCanvas->addCommand(okCommand);
+    micro->gameCanvas->addCommand(okCommand.get());
 }
 
 int MenuManager::countRecordStoresForLevel(int levelIndex)

@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include <stdexcept>
+#include <memory>
 
 #include "GamePhysics.h"
 #include "GameCanvas.h"
@@ -33,13 +34,13 @@ private:
     // Cached X position of visibleSegmentEndIdx
     static int visibleSegmentEndX;
 
-    FileStream* levelFileStream;
+    std::unique_ptr<FileStream> levelFileStream;
     void loadLevels();
 
 public:
     static bool isEnabledPerspective;
     static bool isEnabledShadows;
-    GameLevel* gameLevel = nullptr;
+    std::unique_ptr<GameLevel> gameLevel;
     int currentLevel = 0;
     int currentTrack = -1;
     std::vector<std::vector<std::string>> trackNames = std::vector<std::vector<std::string>>(3);

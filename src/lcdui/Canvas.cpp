@@ -104,3 +104,8 @@ void Canvas::pressedEsc()
         }
     }
 }
+
+void Canvas::requestExit()
+{
+    // Default implementation - subclasses can override
+}

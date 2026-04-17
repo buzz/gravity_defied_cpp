@@ -33,7 +33,6 @@ public:
     std::vector<std::vector<int>> pointPositions;
 
     GameLevel();
-    ~GameLevel();
     void init();
     void setStartFinishPositions(int startX, int startY, int finishX, int finishY);
     int getStartPosX();

@@ -21,19 +21,19 @@ private:
     void handleUpdatedInput();
     void processTimers();
 
-    Graphics* graphics = nullptr;
+    Graphics* graphics = nullptr; // Non-owning reference (owned by Canvas base class)
     int dx;
     int dy;
     int engineSpriteWidth;
     int engineSpriteHeight;
     int fenderSpriteWidth;
     int fenderSpriteHeight;
-    GamePhysics* gamePhysics = nullptr;
-    MenuManager* menuManager = nullptr;
+    GamePhysics* gamePhysics = nullptr; // Non-owning reference (owned by Micro)
+    MenuManager* menuManager = nullptr; // Non-owning reference (owned by Micro)
     // Additional offsets for camera view adjustment
     int cameraOffsetX = 0;
     int cameraOffsetY = 0;
-    Micro* micro = nullptr;
+    Micro* micro = nullptr; // Non-owning reference (root owner)
     std::shared_ptr<Font> font;
     bool timerTriggered = false;
     // 0=gameplay, 1=logo screen, 2=splash screen
@@ -54,7 +54,7 @@ private:
     std::string timerMessage = "";
     int timerId = 0;
     std::vector<Timer> timers;
-    Command* commandMenu;
+    std::unique_ptr<Command> commandMenu; // Owned by GameCanvas
     inline static std::string stringWithTime = "";
     std::vector<std::string> time10MsToStringCache = std::vector<std::string>(100);
     int timeInSeconds = -1;
@@ -120,6 +120,7 @@ public:
     void commandAction(Command* command, Displayable* displayable);
     void removeMenuCommand();
     void addMenuCommand();
+    void requestExit() override;
 
     int width;
     int height2;

@@ -6,14 +6,16 @@
 #include <SDL2/SDL_image.h>
 #include <SDL2/SDL_ttf.h>
 
+#include "../utils/SDLWrappers.h"
+
 class Canvas;
 
 class CanvasImpl {
 private:
     Canvas* canvas;
 
-    SDL_Window* window;
-    SDL_Renderer* renderer;
+    SDLWindow window;
+    SDLRenderer renderer;
 
     const int width = 640;
     const int height = 480;

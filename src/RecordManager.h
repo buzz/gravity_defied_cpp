@@ -30,6 +30,7 @@ private:
     // 4: league, 100, 175, 225, 350,
     // 3: three best times
     char recordName[LEAGUES_MAX][RECORD_NO_MAX][PLAYER_NAME_MAX + 1];
+    // Non-owning reference (owned by RecordStore::opened static map)
     RecordStore* recordStore = nullptr;
     int packedRecordInfoRecordId = -1;
     std::vector<int8_t> packedRecordInfo = std::vector<int8_t>(96);

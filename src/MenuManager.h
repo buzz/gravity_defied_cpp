@@ -3,8 +3,11 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <array>
 
 #include "IMenuManager.h"
+#include "TextRender.h"
+#include "SettingsStringRender.h"
 
 class Micro;
 class RecordManager;
@@ -14,7 +17,6 @@ class PhysicsElemOrMenuItem;
 class SettingsStringRender;
 class RecordStore;
 class Image;
-class TextRender;
 class Graphics;
 class Displayable;
 class IGameMenuElement;
@@ -23,69 +25,75 @@ class MenuManager : public IMenuManager {
 private:
     // Saved state buffer (19 bytes) - see initPart case 2 for layout
     std::vector<int8_t> savedStateBuffer;
-    Micro* micro;
-    RecordManager* recordManager;
-    Command* okCommand;
-    Command* backCommand;
+    Micro* micro; // Non-owning reference
+    std::unique_ptr<RecordManager> recordManager; // Owned by MenuManager
+    std::unique_ptr<Command> okCommand;
+    std::unique_ptr<Command> backCommand;
     // Main menu screens
-    GameMenu* mainMenu;
-    GameMenu* playMenu;
-    GameMenu* optionsMenu;
-    GameMenu* aboutMenu;
-    GameMenu* helpMenu;
-    GameMenu* confirmClearHighscoresMenu;
-    GameMenu* confirmFullResetMenu;
-    GameMenu* finishedTrackMenu;
-    GameMenu* ingameMenu;
+    std::unique_ptr<GameMenu> mainMenu;
+    std::unique_ptr<GameMenu> playMenu;
+    std::unique_ptr<GameMenu> optionsMenu;
+    std::unique_ptr<GameMenu> aboutMenu;
+    std::unique_ptr<GameMenu> helpMenu;
+    std::unique_ptr<GameMenu> confirmClearHighscoresMenu;
+    std::unique_ptr<GameMenu> confirmFullResetMenu;
+    std::unique_ptr<GameMenu> finishedTrackMenu;
+    std::unique_ptr<GameMenu> ingameMenu;
     // Menu navigation elements
-    PhysicsElemOrMenuItem* playMenuTask;
-    PhysicsElemOrMenuItem* optionsTask;
-    PhysicsElemOrMenuItem* helpTask;
-    SettingsStringRender* levelSetting;
-    GameMenu* levelSelectionMenu;
-    SettingsStringRender* trackSetting;
+    std::unique_ptr<PhysicsElemOrMenuItem> playMenuTask;
+    std::unique_ptr<PhysicsElemOrMenuItem> optionsTask;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpTask;
+    std::unique_ptr<SettingsStringRender> levelSetting;
+    GameMenu* levelSelectionMenu; // Non-owning reference (temporary)
+    std::unique_ptr<SettingsStringRender> trackSetting;
     // Parent menu when track selection is active
-    GameMenu* trackSelectionParentMenu;
-    SettingsStringRender* leagueSetting;
-    GameMenu* leagueSelectionMenu;
-    GameMenu* highscoreMenu;
-    PhysicsElemOrMenuItem* highscoreTask;
-    SettingsStringRender* startTask;
-    SettingsStringRender* perspectiveSetting;
-    SettingsStringRender* shadowsSetting;
-    SettingsStringRender* driverSpriteSetting;
-    SettingsStringRender* bikeSpriteSetting;
-    SettingsStringRender* inputSetting;
-    SettingsStringRender* lookAheadSetting;
-    PhysicsElemOrMenuItem* clearHighscoreTask;
-    PhysicsElemOrMenuItem* fullResetTask;
-    SettingsStringRender* confirmYesSetting;
-    SettingsStringRender* confirmNoSetting;
-    PhysicsElemOrMenuItem* aboutTask;
-    GameMenu* helpObjectiveMenu;
-    PhysicsElemOrMenuItem* helpObjectiveTask;
-    GameMenu* helpKeysMenu;
-    PhysicsElemOrMenuItem* helpKeysTask;
-    GameMenu* helpUnlockingMenu;
-    PhysicsElemOrMenuItem* helpUnlockingTask;
-    GameMenu* helpHighscoreDescriptionMenu;
-    PhysicsElemOrMenuItem* helpHighscoreTask;
-    GameMenu* helpOptionsDescriptionMenu;
-    PhysicsElemOrMenuItem* helpOptionsTask;
-    GameMenu* enterNameMenu;
-    SettingsStringRender* backSetting;
-    SettingsStringRender* playMenuSetting;
-    SettingsStringRender* continueSetting;
-    SettingsStringRender* goToMainSetting;
-    SettingsStringRender* exitGameSetting;
+    GameMenu* trackSelectionParentMenu; // Non-owning reference
+    std::unique_ptr<SettingsStringRender> leagueSetting;
+    GameMenu* leagueSelectionMenu; // Non-owning reference (temporary)
+    std::unique_ptr<GameMenu> highscoreMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> highscoreTask;
+    std::unique_ptr<SettingsStringRender> startTask;
+    std::unique_ptr<SettingsStringRender> perspectiveSetting;
+    std::unique_ptr<SettingsStringRender> shadowsSetting;
+    std::unique_ptr<SettingsStringRender> driverSpriteSetting;
+    std::unique_ptr<SettingsStringRender> bikeSpriteSetting;
+    std::unique_ptr<SettingsStringRender> inputSetting;
+    std::unique_ptr<SettingsStringRender> lookAheadSetting;
+    std::unique_ptr<PhysicsElemOrMenuItem> clearHighscoreTask;
+    std::unique_ptr<PhysicsElemOrMenuItem> fullResetTask;
+    std::unique_ptr<SettingsStringRender> confirmYesSetting;
+    std::unique_ptr<SettingsStringRender> confirmNoSetting;
+    std::unique_ptr<PhysicsElemOrMenuItem> aboutTask;
+    std::unique_ptr<GameMenu> helpObjectiveMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpObjectiveTask;
+    std::unique_ptr<GameMenu> helpKeysMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpKeysTask;
+    std::unique_ptr<GameMenu> helpUnlockingMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpUnlockingTask;
+    std::unique_ptr<GameMenu> helpHighscoreDescriptionMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpHighscoreTask;
+    std::unique_ptr<GameMenu> helpOptionsDescriptionMenu;
+    std::unique_ptr<PhysicsElemOrMenuItem> helpOptionsTask;
+    std::unique_ptr<GameMenu> enterNameMenu;
+    std::unique_ptr<SettingsStringRender> backSetting;
+    std::unique_ptr<SettingsStringRender> playMenuSetting;
+    std::unique_ptr<SettingsStringRender> continueSetting;
+    std::unique_ptr<SettingsStringRender> goToMainSetting;
+    std::unique_ptr<SettingsStringRender> exitGameSetting;
     // "Restart: [track name]"
-    SettingsStringRender* restartTrackSetting;
+    std::unique_ptr<SettingsStringRender> restartTrackSetting;
     // "Next: [track name]"
-    SettingsStringRender* nextTrackSetting;
+    std::unique_ptr<SettingsStringRender> nextTrackSetting;
     // "Ok" for highscore entry
-    SettingsStringRender* okSetting;
+    std::unique_ptr<SettingsStringRender> okSetting;
     // "Name - [player name]"
-    SettingsStringRender* nameEntrySetting;
+    std::unique_ptr<SettingsStringRender> nameEntrySetting;
+    // Storage for multiline text renders (owned by MenuManager)
+    std::vector<std::unique_ptr<TextRender>> multilineTextRenders;
+    // Storage for finished track menu text renders (owned by MenuManager)
+    std::vector<std::unique_ptr<TextRender>> finishedTrackMenuTextRenders;
+    // Storage for highscore menu text renders (owned by MenuManager)
+    std::vector<std::unique_ptr<TextRender>> highscoreMenuTextRenders;
     int64_t finishTime;
     // For display formatting
     int finishTimeSeconds;
@@ -94,10 +102,10 @@ private:
     // Formatted time string (MM:SS.cc)
     std::string finishTimeFormatted;
     // 3-character player name for highscores
-    char* playerName;
+    std::array<char, 4> playerName;
     // Array[3]: max unlocked track per level
     char maxUnlockedTracksPerLevel[4];
-    char defaultPlayerName[4] = "AAA";
+    std::array<char, 4> defaultPlayerName = { 'A', 'A', 'A', '\0' };
     // Number of unlocked leagues (0-3)
     int8_t maxAvailableLeagues = 0;
     // Number of unlocked levels (1-3)
@@ -110,6 +118,7 @@ private:
     std::vector<std::string> leagueNames = std::vector<std::string>(3);
     // All 4 league names (including 325cc)
     std::vector<std::string> allLeagueNames;
+    // Non-owning reference (owned by RecordStore::opened static map)
     RecordStore* recordStore;
     // Record ID for saved state (typo in original: "recorc")
     int savedStateRecordId = -1;
@@ -117,7 +126,7 @@ private:
     // raster.png
     std::unique_ptr<Image> menuBackgroundImage;
     // Clickable link to codebrew.se
-    TextRender* codebrewLinkText;
+    std::unique_ptr<TextRender> codebrewLinkText;
     int savedLevelBeforeMenu = 0;
     int savedTrackBeforeMenu = 0;
     bool isAllTracksCompletedAtLevel = false;
@@ -158,13 +167,14 @@ private:
     int countRecordStoresForLevel(int levelIndex);
 
 public:
-    GameMenu* currentGameMenu;
+    GameMenu* currentGameMenu; // Non-owning pointer to currently active menu
     // Currently viewed league in highscore screen
     int highscoreLeagueViewIndex = 0;
     // Prevents menu rendering over game
     bool isMenuRenderingBlocked = false;
 
     MenuManager(Micro* micro);
+    ~MenuManager();
     // Initialize in phases 1-7
     void initializePhase(int phase);
     // Returns and clears shouldStartRaceImmediately

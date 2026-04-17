@@ -1,24 +1,47 @@
 #include "Font.h"
 
 #include <stdexcept>
+#include <mutex>
 
 CMRC_DECLARE(assets);
 
+Font::FontResource::FontResource()
+{
+    cmrc::embedded_filesystem internalFs = cmrc::assets::get_filesystem();
+    cmrc::file fileData = internalFs.open("FontSansSerif.ttf");
+    SDL_RWops* raw = SDL_RWFromConstMem(fileData.begin(), fileData.size());
+    if (!raw) {
+        throw std::runtime_error(SDL_GetError());
+    }
+    rwOps = raw;
+}
+
+Font::FontResource::~FontResource()
+{
+    if (rwOps) {
+        SDL_FreeRW(rwOps);
+        rwOps = nullptr;
+    }
+}
+
+std::shared_ptr<Font::FontResource>& Font::getFontResource()
+{
+    // Thread-safe static local initialization (Meyers singleton)
+    static std::shared_ptr<FontResource> instance = std::make_shared<FontResource>();
+    return instance;
+}
+
 Font::Font(FontStyle style, FontSize pointSize)
 {
-    if (!ttfRwOps) {
-        cmrc::embedded_filesystem internalFs = cmrc::assets::get_filesystem();
-        cmrc::file fileData = internalFs.open("FontSansSerif.ttf");
-        SDL_RWops* raw = SDL_RWFromConstMem(fileData.begin(), fileData.size());
-        if (!raw) {
-            throw std::runtime_error(SDL_GetError());
-        }
-
-        ttfRwOps = raw;
-    }
+    fontResource = getFontResource();
 
     int realSize = getRealFontSize(pointSize);
-    TTF_Font* font = TTF_OpenFontRW(ttfRwOps, SDL_TRUE, realSize);
+    // Use SDL_FALSE so TTF_CloseFont doesn't free the RWops
+    // The RWops is managed by FontResource shared_ptr
+    TTF_Font* font = TTF_OpenFontRW(fontResource->get(), SDL_FALSE, realSize);
+    if (!font) {
+        throw std::runtime_error(TTF_GetError());
+    }
     TTF_SetFontStyle(font, style);
     this->ttfFont = font;
     this->height = realSize;
@@ -27,6 +50,9 @@ Font::Font(FontStyle style, FontSize pointSize)
 Font::~Font()
 {
     TTF_CloseFont(ttfFont);
+    // fontResource shared_ptr automatically manages cleanup
+    // When last Font is destroyed, fontResourceInstance will be freed
+    // and FontResource destructor will clean up rwOps
 }
 
 int Font::getBaselinePosition() const

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 class GameCanvas;
@@ -15,10 +16,10 @@ private:
     std::filesystem::path mrgFilePath;
 
 public:
-    GameCanvas* gameCanvas;
-    LevelLoader* levelLoader;
-    GamePhysics* gamePhysics;
-    MenuManager* menuManager;
+    std::unique_ptr<GameCanvas> gameCanvas;
+    std::unique_ptr<LevelLoader> levelLoader;
+    std::unique_ptr<GamePhysics> gamePhysics;
+    std::unique_ptr<MenuManager> menuManager;
     bool isAboutToExit = false;
     int numPhysicsLoops = 2;
     int64_t timeMs = 0;
@@ -30,7 +31,6 @@ public:
     inline static bool isInGameMenu;
     static int gameLoadingStateStage;
 
-    Micro();
     ~Micro();
 
     void startApp(int argc, char** argv);

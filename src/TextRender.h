@@ -32,7 +32,7 @@ public:
     bool isNotTextRender();
     void menuElemMethod(int index);
     void render(Graphics* graphics, int y, int x);
-    static std::vector<TextRender*> makeMultilineTextRenders(std::string text, Micro* micro);
+    static std::vector<std::unique_ptr<TextRender>> makeMultilineTextRenders(std::string text, Micro* micro);
     void setDx(int dx);
     void setDrawSprite(bool isDrawSprite, int spriteNo);
 };

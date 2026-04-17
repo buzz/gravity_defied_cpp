@@ -4,6 +4,10 @@
 #include <iostream>
 
 #include "Micro.h"
+#include "GameCanvas.h"
+#include "LevelLoader.h"
+#include "GamePhysics.h"
+#include "MenuManager.h"
 
 int main(int argc, char** argv)
 {

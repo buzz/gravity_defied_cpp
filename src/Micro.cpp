@@ -11,12 +11,9 @@
 bool Micro::isGameLoopRunning = false;
 int Micro::gameLoadingStateStage = 0;
 
-Micro::Micro()
-{
-}
-
 Micro::~Micro()
 {
+    // destroy unique_ptr members
 }
 
 void Micro::setNumPhysicsLoops(int value)
@@ -45,14 +42,14 @@ int64_t Micro::goLoadingStep()
     int64_t startTimeMillis = Time::currentTimeMillis();
     switch (gameLoadingStateStage) {
     case 1:
-        levelLoader = new LevelLoader(mrgFilePath);
+        levelLoader = std::make_unique<LevelLoader>(mrgFilePath);
         break;
     case 2:
-        gamePhysics = new GamePhysics(levelLoader);
-        gameCanvas->init(gamePhysics);
+        gamePhysics = std::make_unique<GamePhysics>(levelLoader.get());
+        gameCanvas->init(gamePhysics.get());
         break;
     case 3:
-        menuManager = new MenuManager(this);
+        menuManager = std::make_unique<MenuManager>(this);
         menuManager->initializePhase(1);
         break;
     case 4:
@@ -74,7 +71,7 @@ int64_t Micro::goLoadingStep()
         menuManager->initializePhase(7);
         break;
     case 10:
-        gameCanvas->setMenuManager(menuManager);
+        gameCanvas->setMenuManager(menuManager.get());
         gameCanvas->setViewPosition(-50, 150);
         setMode(1);
         break;
@@ -95,7 +92,7 @@ void Micro::init()
 {
     int64_t timeToLoading = 3000L;
     // Thread.yield();
-    gameCanvas = new GameCanvas(this);
+    gameCanvas = std::make_unique<GameCanvas>(this);
     gameCanvas->requestRepaint(1);
 
     while (!gameCanvas->isShown()) {
@@ -173,7 +170,7 @@ void Micro::run()
         init();
     }
 
-    gameCanvas->setCommandListener(gameCanvas);
+    gameCanvas->setCommandListener(gameCanvas.get());
     restart(false);
     menuManager->runMenuLoop(0);
     if (menuManager->consumeShouldStartRaceFlag()) {
