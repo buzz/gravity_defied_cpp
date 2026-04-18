@@ -21,18 +21,19 @@ private:
     int collisionRadiusSqOuter[3];
     // Collision radius² inner threshold
     int collisionRadiusSqInner[3];
-    inline static std::vector<std::vector<int>> trackOffsetInFile = std::vector<std::vector<int>>(3);
+    // Byte offsets of tracks in the MRG file (per-instance)
+    std::vector<std::vector<int>> trackOffsetInFile;
 
     // Allocated capacity of trackSegmentNormals array
     int trackNormalsCapacity = 0;
     // Leftmost visible track point index
-    static int visibleSegmentStartIdx;
+    int visibleSegmentStartIdx = 0;
     // Rightmost visible track point index
-    static int visibleSegmentEndIdx;
+    int visibleSegmentEndIdx = 0;
     // Cached X position of visibleSegmentStartIdx
-    static int visibleSegmentStartX;
+    int visibleSegmentStartX = 0;
     // Cached X position of visibleSegmentEndIdx
-    static int visibleSegmentEndX;
+    int visibleSegmentEndX = 0;
 
     std::unique_ptr<FileStream> levelFileStream;
     void loadLevels();

@@ -8,9 +8,6 @@
 #include "lcdui/CanvasImpl.h"
 #include "rms/RecordStore.h"
 
-bool Micro::isGameLoopRunning = false;
-int Micro::gameLoadingStateStage = 0;
-
 Micro::~Micro()
 {
     // destroy unique_ptr members
@@ -45,7 +42,7 @@ int64_t Micro::goLoadingStep()
         levelLoader = std::make_unique<LevelLoader>(mrgFilePath);
         break;
     case 2:
-        gamePhysics = std::make_unique<GamePhysics>(levelLoader.get());
+        gamePhysics = std::make_unique<GamePhysics>(levelLoader.get(), this);
         gameCanvas->init(gamePhysics.get());
         break;
     case 3:

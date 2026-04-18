@@ -7,6 +7,7 @@
 
 class LevelLoader;
 class GameCanvas;
+class Micro;
 
 /**
  * PHYSICS BUFFERING SCHEME
@@ -51,6 +52,7 @@ private:
     // Engine momentum / throttle value (drives wheel torque)
     int engineMomentumF16 = 0;
     LevelLoader* levelLoader; // Non-owning reference (owned by Micro)
+    Micro* micro; // Non-owning reference (owned by Micro)
     // Collision normal X - from LevelLoader
     int collisionNormalXF16 = 0;
     // Collision normal Y - from LevelLoader
@@ -187,12 +189,12 @@ public:
     int renderMode;
     bool isRenderBodySprites;
     bool isRenderMotoWithSprites;
-    inline static int currentLeague = 0;
+    int currentLeague = 0;
     // Front wheel contact latch - becomes true when front wheel touches ground, never reset
     bool frontWheelContactLatch;
     bool isGenerateInputAI = false;
 
-    GamePhysics(LevelLoader* levelLoader);
+    GamePhysics(LevelLoader* levelLoader, Micro* micro);
     int getRenderModeIndex();
     void setRenderFlags(int flags);
     void setMode(int mode);

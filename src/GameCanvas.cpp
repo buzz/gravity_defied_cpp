@@ -365,7 +365,7 @@ void GameCanvas::clearScreenWithWhite()
 
 void GameCanvas::setColor(int red, int green, int blue)
 {
-    if (Micro::isInGameMenu) {
+    if (micro->isInGameMenu) {
         red += 128;
         green += 128;
         blue += 128;
@@ -388,7 +388,7 @@ void GameCanvas::setColor(int red, int green, int blue)
 void GameCanvas::drawGame(Graphics* g)
 {
     // synchronized (objectForSyncronization) {
-    if (Micro::isGameLoopRunning && !micro->isAboutToExit) {
+    if (micro->isGameLoopRunning && !micro->isAboutToExit) {
         graphics = g;
 
         int progress;
@@ -411,7 +411,7 @@ void GameCanvas::drawGame(Graphics* g)
                 }
             }
 
-            progress = (int)(((int64_t)(Micro::gameLoadingStateStage << 16) << 32) / 655360L >> 16);
+            progress = (int)(((int64_t)(micro->gameLoadingStateStage << 16) << 32) / 655360L >> 16);
             drawProgressBar(progress, true);
         } else {
             if (height != getHeight()) {
@@ -485,7 +485,7 @@ void GameCanvas::paint(Graphics* graphics)
     // }
 
     processTimers(); // We need to call this function as often as we can. It might be better to move this call somewhere.
-    if (Micro::isInGameMenu && menuManager != nullptr) {
+    if (micro->isInGameMenu && menuManager != nullptr) {
         menuManager->renderMenuOverGame(graphics);
     } else {
         drawGame(graphics);
@@ -597,7 +597,7 @@ void GameCanvas::handleMenuCommand(Command* command, Displayable* displayable)
 
 void GameCanvas::keyPressed(int keyCode)
 {
-    if (Micro::isInGameMenu && menuManager != nullptr) {
+    if (micro->isInGameMenu && menuManager != nullptr) {
         menuManager->processKey(keyCode);
     }
 
@@ -611,7 +611,7 @@ void GameCanvas::keyReleased(int keyCode)
 
 void GameCanvas::commandAction(Command* command, Displayable* displayable)
 {
-    if (Micro::isInGameMenu && menuManager != nullptr) {
+    if (micro->isInGameMenu && menuManager != nullptr) {
         menuManager->handleCommand(command, displayable);
     } else {
         handleMenuCommand(command, displayable);
@@ -630,5 +630,5 @@ void GameCanvas::addMenuCommand()
 
 void GameCanvas::requestExit()
 {
-    Micro::isGameLoopRunning = false;
+    micro->isGameLoopRunning = false;
 }

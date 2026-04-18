@@ -3,9 +3,11 @@
 #include "LevelLoader.h"
 #include "MotoComponent.h"
 #include "MathF16.h"
+#include "Micro.h"
 #include <algorithm>
 
-GamePhysics::GamePhysics(LevelLoader* levelLoader)
+GamePhysics::GamePhysics(LevelLoader* levelLoader, Micro* micro)
+    : micro(micro)
 {
     for (int i = 0; i < 6; ++i) {
         renderCache[i] = std::make_unique<PhysicsElemOrMenuItem>();
@@ -484,7 +486,7 @@ int GamePhysics::updatePhysics()
         setInputFromAI();
     }
 
-    GameCanvas::flagAnimation();
+    micro->gameCanvas->flagAnimation();
     processLeanInput();
     int result;
     if ((result = physicsSubstepLoop(physicsSubstepsPerFrame)) != 5 && !isPlayerHeadCrashed) {
@@ -999,7 +1001,7 @@ void GamePhysics::renderWheelSpokes(GameCanvas* gameCanvas)
     int xxxF16 = (int)((int64_t)(wheelRadiusF16 = motoComponents[1]->radiusF16) * 58982L >> 16);
     int yyyF16 = (int)((int64_t)wheelRadiusF16 * 45875L >> 16);
     gameCanvas->setColor(0, 0, 0);
-    if (Micro::isInGameMenu) {
+    if (micro->isInGameMenu) {
         gameCanvas->drawCircle(renderCache[1]->xF16 << 2 >> 16, renderCache[1]->yF16 << 2 >> 16, (wheelRadiusF16 + wheelRadiusF16) << 2 >> 16);
         gameCanvas->drawCircle(renderCache[1]->xF16 << 2 >> 16, renderCache[1]->yF16 << 2 >> 16, (xxxF16 + xxxF16) << 2 >> 16);
         gameCanvas->drawCircle(renderCache[2]->xF16 << 2 >> 16, renderCache[2]->yF16 << 2 >> 16, (wheelRadiusF16 + wheelRadiusF16) << 2 >> 16);
@@ -1329,7 +1331,7 @@ void GamePhysics::renderGame(GameCanvas* gameCanvas)
         renderEngine(gameCanvas, upXF16, upYF16);
     }
 
-    if (!Micro::isInGameMenu) {
+    if (!micro->isInGameMenu) {
         renderWheelTires(gameCanvas);
     }
 

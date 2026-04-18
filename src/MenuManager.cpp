@@ -333,7 +333,7 @@ void MenuManager::initializePhase(int phase)
 
 void MenuManager::addMultilineTextToMenu(GameMenu* menu, const std::string& text)
 {
-    auto textRenders = TextRender::makeMultilineTextRenders(text, micro);
+    auto textRenders = TextRender::makeMultilineTextRenders(text, micro, micro->gameCanvas->getWidth());
 
     for (auto& textRender : textRenders) {
         menu->addMenuElement(textRender.get());
@@ -543,7 +543,7 @@ void MenuManager::runMenuLoop(int menuType)
     micro->gamePhysics->captureRenderSnapshot();
     micro->gameToMenu();
 
-    while (Micro::isInGameMenu && Micro::isGameLoopRunning && currentGameMenu != nullptr) {
+    while (micro->isInGameMenu && micro->isGameLoopRunning && currentGameMenu != nullptr) {
         int64_t currentTime;
         if (micro->gamePhysics->isGenerateInputAI) {
             int physicsResult;
@@ -571,7 +571,7 @@ void MenuManager::runMenuLoop(int menuType)
                 lastFrameTime = currentTime;
             }
 
-            if (Micro::isInGameMenu) {
+            if (micro->isInGameMenu) {
                 requestRepaint();
             }
         }
@@ -580,7 +580,7 @@ void MenuManager::runMenuLoop(int menuType)
     micro->timeMs += Time::currentTimeMillis() - loopStartTime;
     micro->gameCanvas->isDrawingTime = true;
     if (currentGameMenu == nullptr) {
-        Micro::isGameLoopRunning = false;
+        micro->isGameLoopRunning = false;
     }
 }
 
@@ -673,7 +673,7 @@ void MenuManager::handleCommand(Command* command, Displayable* displayable)
         GameMenu* parentMenu = currentGameMenu->getGameMenu();
         // If there's no parent menu, user is at root - exit the game
         if (parentMenu == nullptr) {
-            Micro::isGameLoopRunning = false;
+            micro->isGameLoopRunning = false;
         }
 
         switchToMenu(parentMenu, true);
@@ -914,7 +914,7 @@ void MenuManager::handleMenuSelection(IGameMenuElement* element)
 
             if (element == exitGameSetting.get()) {
                 // User wants to exit the game - signal the game loop to stop
-                Micro::isGameLoopRunning = false;
+                micro->isGameLoopRunning = false;
                 switchToMenu(currentGameMenu->getGameMenu(), false);
                 return;
             }

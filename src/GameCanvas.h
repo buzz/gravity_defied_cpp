@@ -47,7 +47,7 @@ private:
     std::unique_ptr<Image> spritesImage;
     int bodyPartsSpriteWidth[3] = { 0, 0, 0 };
     int bodyPartsSpriteHeight[3] = { 0, 0, 0 };
-    inline static int defaultFontWidth00 = 25;
+    int defaultFontWidth00 = 25;
     bool unknown_bool = true; // Set by setInputConfigEnabled() but never read
     int unused_field; // Dead code - never used
     std::unique_ptr<Image> screenBuffer; // Unused
@@ -55,12 +55,12 @@ private:
     int timerId = 0;
     std::vector<Timer> timers;
     std::unique_ptr<Command> commandMenu; // Owned by GameCanvas
-    inline static std::string stringWithTime = "";
+    std::string stringWithTime = "";
     std::vector<std::string> time10MsToStringCache = std::vector<std::string>(100);
     int timeInSeconds = -1;
-    inline static int flagAnimationTime = 0;
+    int flagAnimationTime = 0;
     // Fixed-point animation phase accumulator
-    inline static int flagAnimationPhase = 0;
+    int flagAnimationPhase = 0;
     const int startFlagAnimationTimeToSpriteNo[4] = { 12, 10, 11, 10 };
     const int finishFlagAnumationTimeToSpriteNo[4] = { 14, 13, 15, 13 };
     // Maps game actions to direction vectors
@@ -96,7 +96,7 @@ public:
     void drawHelmet(int x, int y, int angleF16);
     void drawTime(int64_t time10Ms);
     void triggerTimerIfMatching(int timerId);
-    static void flagAnimation();
+    void flagAnimation();
     void renderStartFlag(int x, int y);
     void renderFinishFlag(int x, int y);
     void drawWheelTires(int x, int y, int wheelIsThin);

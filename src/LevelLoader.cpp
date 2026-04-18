@@ -5,15 +5,11 @@
 #include <climits>
 #include <algorithm>
 
-int LevelLoader::visibleSegmentStartIdx = 0;
-int LevelLoader::visibleSegmentEndIdx = 0;
-int LevelLoader::visibleSegmentStartX = 0;
-int LevelLoader::visibleSegmentEndX = 0;
-
 bool LevelLoader::isEnabledPerspective = true;
 bool LevelLoader::isEnabledShadows = true;
 
 LevelLoader::LevelLoader(const std::filesystem::path& mrgFilePath)
+    : trackOffsetInFile(3)
 {
     for (int i = 0; i < 3; ++i) {
         collisionRadiusSqOuter[i] = (int)((int64_t)((GamePhysics::wheelRadiusValuesF16[i] + 19660) >> 1) * (int64_t)((GamePhysics::wheelRadiusValuesF16[i] + 19660) >> 1) >> 16);

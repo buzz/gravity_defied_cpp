@@ -28,7 +28,6 @@ GameMenu::GameMenu(std::string title, Micro* micro, GameMenu* parentMenu, char* 
     }
 
     TextRender::setDefaultFont(font3);
-    TextRender::setMaxArea(canvasWidth, canvasHeight);
     marginPadding = 1;
     if (canvasWidth <= 100) {
         xPos = 6;

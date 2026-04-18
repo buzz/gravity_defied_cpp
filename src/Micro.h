@@ -27,9 +27,9 @@ public:
     int64_t crashRestartTimeMs = 0;
     bool isInited = false;
     bool advanceGameTime = false;
-    static bool isGameLoopRunning;
-    inline static bool isInGameMenu;
-    static int gameLoadingStateStage;
+    bool isGameLoopRunning = false;
+    bool isInGameMenu = false;
+    int gameLoadingStateStage = 0;
 
     ~Micro();
 

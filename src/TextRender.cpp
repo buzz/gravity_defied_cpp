@@ -29,10 +29,9 @@ void TextRender::setDefaultFont(std::shared_ptr<Font> font)
     defaultFont = font;
 }
 
-void TextRender::setMaxArea(int w, int h)
+void TextRender::setMaxWidth(int w)
 {
-    fieldMaxWidth = w;
-    fieldMaxHeightUnused = h;
+    maxWidth = w;
 }
 
 void TextRender::setText(std::string text)
@@ -66,7 +65,7 @@ void TextRender::render(Graphics* graphics, int y, int x)
     graphics->setFont(preservedFont);
 }
 
-std::vector<std::unique_ptr<TextRender>> TextRender::makeMultilineTextRenders(std::string text, Micro* micro)
+std::vector<std::unique_ptr<TextRender>> TextRender::makeMultilineTextRenders(std::string text, Micro* micro, int maxWidth)
 {
     std::size_t startPos = 0;
     std::size_t endPos = 0;
@@ -79,10 +78,10 @@ std::vector<std::unique_ptr<TextRender>> TextRender::makeMultilineTextRenders(st
             endPos = spacePos = text.length();
         }
 
-        while (endPos < text.length() && defaultFont->substringWidth(text, startPos, spacePos - startPos) < fieldMaxWidth - padding) {
+        while (endPos < text.length() && defaultFont->substringWidth(text, startPos, spacePos - startPos) < maxWidth - padding) {
             endPos = spacePos + 1;
             if ((spacePos = text.find(" ", spacePos + 1)) == std::string::npos) {
-                if (defaultFont->substringWidth(text, startPos, text.length() - 1 - startPos) <= fieldMaxWidth - padding) {
+                if (defaultFont->substringWidth(text, startPos, text.length() - 1 - startPos) <= maxWidth - padding) {
                     endPos = text.length();
                 }
                 break;
